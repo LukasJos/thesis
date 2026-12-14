@@ -1,0 +1,45 @@
+x-logging: &prod-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  postgres:
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in production}
+    logging: *prod-logging
+
+  migrate:
+    restart: "no"
+    mem_limit: 256m
+    logging: *prod-logging
+
+  collector:
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *prod-logging
+
+  dagster-webserver:
+    restart: unless-stopped
+    mem_limit: 768m
+    ports:
+      - "127.0.0.1:3000:3000"
+    logging: *prod-logging
+
+  dagster-daemon:
+    restart: unless-stopped
+    mem_limit: 1g
+    logging: *prod-logging
+
+  api:
+    restart: unless-stopped
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ${HOST_DATA_DIR:-../data}:/app/data:ro
+      - ../config:/app/config:ro
+    logging: *prod-logging

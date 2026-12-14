@@ -1,0 +1,612 @@
+# Canonical Market Mapping Schema
+#
+# Each entry defines one canonical analytical event/instrument (`canonical_id`)
+# and maps its venue-specific identifiers across prediction markets and
+# reference financial/macroeconomic data sources.
+#
+# Required sections per market:
+#   canonical_id: Unique stable snake_case identifier.
+#   title: Human-readable description of the underlying event.
+#   category: Thematic domain (e.g., monetary_policy, macro, geopolitics_elections).
+#   status: active | paused | resolved | archived
+#   resolution:
+#     source: Authoritative settlement source (e.g., FOMC statement, BEA, AP/Fox/NBC).
+#     criteria: Exact condition under which the YES contract settles to 1.0.
+#     settlement_tz: Original timezone of the resolution clock (stored as UTC).
+#     expiry_utc: Scheduled event / settlement timestamp in ISO-8601 UTC.
+#     divergence_notes: Optional notes documenting any rule differences between venues.
+#   venues:
+#     polymarket:
+#       condition_id: Hex condition ID on Polymarket CLOB/CTF.
+#       clob_token_ids:
+#         yes: Token ID for the YES outcome.
+#         no: Token ID for the NO outcome.
+#       tick_size: Minimum price increment in probability units (0.0 - 1.0).
+#       fees:
+#         maker_bps: Maker fee in basis points.
+#         taker_bps: Taker fee in basis points.
+#     kalshi:
+#       event_ticker: Kalshi event ticker.
+#       market_ticker: Kalshi contract ticker.
+#       tick_size: Minimum price increment in probability units (e.g., 0.01).
+#       fees:
+#         maker_bps: Maker fee in basis points.
+#         taker_bps: Taker fee in basis points.
+#         settlement_bps: Settlement fee in basis points (if applicable).
+#   reference_series:
+#     dukascopy: (optional)
+#       symbol: Reference FX/commodity/index symbol (e.g., EURUSD, USA500IDXUSD).
+#       timeframe: Base tick/bar granularity (e.g., tick, 1m).
+#     fred: (optional)
+#       series_id: FRED macroeconomic series identifier (e.g., DFEDTARU, GDPC1).
+#       frequency: Native release frequency (daily | weekly | monthly | quarterly).
+
+schema_version: 1
+markets:
+- canonical_id: fed_2027_03_hike_25bps
+  title: Federal Reserve hikes target rate by 25 bps at March 2027 FOMC meeting
+  category: monetary_policy
+  status: active
+  resolution:
+    source: Federal Reserve FOMC Official Statement
+    criteria: Upper bound of target federal funds range increases by 25 bps at the March 2027 FOMC meeting.
+    settlement_tz: America/New_York
+    expiry_utc: '2027-03-17T18:05:00Z'
+    divergence_notes: Kalshi closes/expires right after the 2027-03-17 FOMC announcement and resolves 'Fed maintains rate'
+      if the meeting is canceled; Polymarket endDate is 2027-03-18T03:59Z.
+  venues:
+    polymarket:
+      condition_id: '0xb1a8312921fde446e0a20c3c0a4f84add9b481e9ea720a638205fe3ebc94f581'
+      clob_token_ids:
+        'yes': '13476507927314734838219675133168494984211470927473653618849401778599658635351'
+        'no': '20996872123961974315291024251166350940077268037972925067606735810553302287674'
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXFEDDECISION-27MAR
+      market_ticker: KXFEDDECISION-27MAR-H25
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: EURUSD
+      timeframe: tick
+    fred:
+      series_id: DFEDTARU
+      frequency: daily
+- canonical_id: fed_2027_04_hike_25bps
+  title: Federal Reserve hikes target rate by 25 bps at April 2027 FOMC meeting
+  category: monetary_policy
+  status: active
+  resolution:
+    source: Federal Reserve FOMC Official Statement
+    criteria: Upper bound of target federal funds range increases by 25 bps at the April 2027 FOMC meeting.
+    settlement_tz: America/New_York
+    expiry_utc: '2027-04-28T18:05:00Z'
+    divergence_notes: Kalshi expires right after the 2027-04-28 FOMC announcement and resolves 'Fed maintains rate' if canceled;
+      Polymarket endDate is 2027-04-28T23:59Z.
+  venues:
+    polymarket:
+      condition_id: '0x69032c7492764e828a8ed90122aacb1a768ff155811e1c34a056e07d4a58dbcd'
+      clob_token_ids:
+        'yes': '66397584046016765630746682613716092787022624785319248883504748528086365032455'
+        'no': '91168819772335340570004456943856235837454872683081712125169386405134130889252'
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXFEDDECISION-27APR
+      market_ticker: KXFEDDECISION-27APR-H25
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: EURUSD
+      timeframe: tick
+    fred:
+      series_id: DFEDTARU
+      frequency: daily
+- canonical_id: us_recession_2027
+  title: United States enters a recession by the end of 2027
+  category: macro
+  status: active
+  resolution:
+    source: Bureau of Economic Analysis (BEA) / NBER
+    criteria: Two consecutive quarters of negative real US GDP growth or official NBER recession determination.
+    settlement_tz: America/New_York
+    expiry_utc: '2027-12-31T23:59:00Z'
+    divergence_notes: Polymarket includes Q2 2025-Q4 2027 negative GDP quarters OR an NBER announcement (expiry 2027-12-31);
+      Kalshi (KXRECSSNBER-27) checks Q4 2026-Q4 2027 BEA Advance Estimate negative GDP quarters (close 2028-01-31).
+  venues:
+    polymarket:
+      condition_id: '0x3407f91ec33975dff75a9ef4054d40d1bf73a64fbb09a4b40026639f46f8a577'
+      clob_token_ids:
+        'yes': '39053642040328665826826916845082848880800185180362801758788039691810400872901'
+        'no': '43592136667213140930259773463306587489357493048595432852155453687150485948108'
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXRECSSNBER-27
+      market_ticker: KXRECSSNBER-27
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: GDPC1
+      frequency: quarterly
+- canonical_id: us_pres_2028_party_dem
+  title: Democratic Party wins the 2028 US Presidential Election
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: AP, Fox News, NBC / Presidential Inauguration
+    criteria: Democratic candidate wins the 2028 US Presidential Election.
+    settlement_tz: America/New_York
+    expiry_utc: '2028-11-08T04:59:00Z'
+    divergence_notes: Polymarket settles on AP/Fox/NBC consensus call; Kalshi settles on Jan 20, 2029 inauguration with accelerated
+      media-call resolution.
+  venues:
+    polymarket:
+      condition_id: '0xb106a3c9d1c59ed8117493dae6459a3ff79369a8f7cddaf62f4a05828b89195e'
+      clob_token_ids:
+        'yes': '49084048476353771153083262278964615095037480324537117350127265918750912547378'
+        'no': '1376044590327709616459174469529480611299625159235587466149878628404281805565'
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXPRESPARTY-2028
+      market_ticker: KXPRESPARTY-2028-D
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: DGS10
+      frequency: daily
+- canonical_id: us_pres_2028_party_rep
+  title: Republican Party wins the 2028 US Presidential Election
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: AP, Fox News, NBC / Presidential Inauguration
+    criteria: Republican candidate wins the 2028 US Presidential Election.
+    settlement_tz: America/New_York
+    expiry_utc: '2028-11-08T04:59:00Z'
+    divergence_notes: Polymarket settles on AP/Fox/NBC consensus call; Kalshi settles on Jan 20, 2029 inauguration with accelerated
+      media-call resolution.
+  venues:
+    polymarket:
+      condition_id: '0x0a99479228e93524b25676ae69b94bd3f4278a6bca8d8c265c84d24755399cf5'
+      clob_token_ids:
+        'yes': '67109747366255871599717338045111308888043498275177238365560740200996017915657'
+        'no': '103845791232328975452762372781150730610824357544180691092497335946993481308222'
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXPRESPARTY-2028
+      market_ticker: KXPRESPARTY-2028-R
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: DGS10
+      frequency: daily
+- canonical_id: us_pres_2028_winner_ossoff
+  title: Jon Ossoff wins the 2028 US Presidential Election
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: AP, Fox News, NBC / Presidential Inauguration
+    criteria: Jon Ossoff wins the 2028 US Presidential Election.
+    settlement_tz: America/New_York
+    expiry_utc: '2028-11-08T04:59:00Z'
+    divergence_notes: Polymarket settles on AP/Fox/NBC consensus call; Kalshi settles on Jan 20, 2029 inauguration with accelerated
+      media-call resolution.
+  venues:
+    polymarket:
+      condition_id: '0x61600d487069f99e775307a0655c1a79f26e4fc6d8d1ba66790c64d78d0beba2'
+      clob_token_ids:
+        'yes': '110102705199530588976777616718115948005824665233400132417374621750887344831757'
+        'no': '98394838816403247684221016468696784125095120854407803889228262583112436699261'
+      tick_size: 0.001
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXPRESPERSON-28
+      market_ticker: KXPRESPERSON-28-JOSS
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: DGS10
+      frequency: daily
+- canonical_id: us_pres_2028_winner_rubio
+  title: Marco Rubio wins the 2028 US Presidential Election
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: AP, Fox News, NBC / Presidential Inauguration
+    criteria: Marco Rubio wins the 2028 US Presidential Election.
+    settlement_tz: America/New_York
+    expiry_utc: '2028-11-08T04:59:00Z'
+    divergence_notes: Polymarket settles on AP/Fox/NBC consensus call; Kalshi settles on Jan 20, 2029 inauguration with accelerated
+      media-call resolution.
+  venues:
+    polymarket:
+      condition_id: '0x2053d8515f1b8cbeea4ccdb56e60e89c2617e43a8660d95166b8e71d27865277'
+      clob_token_ids:
+        'yes': '11171618905857319805355893398009978356002287408842633593535559412449299952250'
+        'no': '65892530750232246342273648992064742042382898919201083513241874070914353628268'
+      tick_size: 0.001
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXPRESPERSON-28
+      market_ticker: KXPRESPERSON-28-MRUB
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: DGS10
+      frequency: daily
+- canonical_id: us_pres_2028_winner_vance
+  title: JD Vance wins the 2028 US Presidential Election
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: AP, Fox News, NBC / Presidential Inauguration
+    criteria: JD Vance wins the 2028 US Presidential Election.
+    settlement_tz: America/New_York
+    expiry_utc: '2028-11-08T04:59:00Z'
+    divergence_notes: Polymarket settles on AP/Fox/NBC consensus call; Kalshi settles on Jan 20, 2029 inauguration with accelerated
+      media-call resolution.
+  venues:
+    polymarket:
+      condition_id: '0x7ad403c3508f8e3912940fd1a913f227591145ca0614074208e0b962d5fcc422'
+      clob_token_ids:
+        'yes': '16040015440196279900485035793550429453516625694844857319147506590755961451627'
+        'no': '94476829201604408463453426454480212459887267917122244941405244686637914508323'
+      tick_size: 0.001
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXPRESPERSON-28
+      market_ticker: KXPRESPERSON-28-JVAN
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: DGS10
+      frequency: daily
+- canonical_id: us_pres_2028_winner_newsom
+  title: Gavin Newsom wins the 2028 US Presidential Election
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: AP, Fox News, NBC / Presidential Inauguration
+    criteria: Gavin Newsom wins the 2028 US Presidential Election.
+    settlement_tz: America/New_York
+    expiry_utc: '2028-11-08T04:59:00Z'
+    divergence_notes: Polymarket settles on AP/Fox/NBC consensus call; Kalshi settles on Jan 20, 2029 inauguration with accelerated
+      media-call resolution.
+  venues:
+    polymarket:
+      condition_id: '0x4567b275e6b667a6217f5cb4f06a797d3a1eaf1d0281fb5bc8c75e2046ae7e57'
+      clob_token_ids:
+        'yes': '98250445447699368679516529207365255018790721464590833209064266254238063117329'
+        'no': '18823838997443878656879952590502524526556504037944392973476854588563571859850'
+      tick_size: 0.001
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXPRESPERSON-28
+      market_ticker: KXPRESPERSON-28-GNEWS
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: DGS10
+      frequency: daily
+- canonical_id: us_dem_nominee_2028_ossoff
+  title: Jon Ossoff wins the 2028 Democratic Presidential Nomination
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: Official Democratic Party Convention / Party Sources
+    criteria: Jon Ossoff wins and accepts the 2028 Democratic Party presidential nomination.
+    settlement_tz: America/New_York
+    expiry_utc: '2028-11-08T04:59:00Z'
+    divergence_notes: Kalshi resolves to No immediately if the candidate suspends or withdraws their campaign before nomination
+      (even if they later re-enter); Polymarket settles solely on the final accepted nominee.
+  venues:
+    polymarket:
+      condition_id: '0x74dba1ce1ae9dd535414e85f2d9ab5ea32c0fb1acc9b7130b67e6d91217e24e1'
+      clob_token_ids:
+        'yes': '70071592420137476676935286377781779672157004436137616627487590484756055232944'
+        'no': '107829893465244243112531790315844862173967342141753896250561816305880797209350'
+      tick_size: 0.001
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXPRESNOMD-28
+      market_ticker: KXPRESNOMD-28-JOSS
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: DGS10
+      frequency: daily
+- canonical_id: us_dem_nominee_2028_newsom
+  title: Gavin Newsom wins the 2028 Democratic Presidential Nomination
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: Official Democratic Party Convention / Party Sources
+    criteria: Gavin Newsom wins and accepts the 2028 Democratic Party presidential nomination.
+    settlement_tz: America/New_York
+    expiry_utc: '2028-11-08T04:59:00Z'
+    divergence_notes: Kalshi resolves to No immediately if the candidate suspends or withdraws their campaign before nomination
+      (even if they later re-enter); Polymarket settles solely on the final accepted nominee.
+  venues:
+    polymarket:
+      condition_id: '0x0f49db97f71c68b1e42a6d16e3de93d85dbf7d4148e3f018eb79e88554be9f75'
+      clob_token_ids:
+        'yes': '54533043819946592547517511176940999955633860128497669742211153063842200957669'
+        'no': '87854174148074652060467921081181402357467303721471806610111179101805869578687'
+      tick_size: 0.001
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXPRESNOMD-28
+      market_ticker: KXPRESNOMD-28-GN
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: DGS10
+      frequency: daily
+- canonical_id: us_rep_nominee_2028_rubio
+  title: Marco Rubio wins the 2028 Republican Presidential Nomination
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: Official Republican Party Convention / Party Sources
+    criteria: Marco Rubio wins and accepts the 2028 Republican Party presidential nomination.
+    settlement_tz: America/New_York
+    expiry_utc: '2028-11-08T04:59:00Z'
+    divergence_notes: Kalshi resolves to No immediately if the candidate suspends or withdraws their campaign before nomination
+      (even if they later re-enter); Polymarket settles solely on the final accepted nominee.
+  venues:
+    polymarket:
+      condition_id: '0x21ad31a46bfaa51650766eff6dc69c866959e32d965ffb116020e37694b6317d'
+      clob_token_ids:
+        'yes': '13565458761220145250977753098276900790902214604876327357986816739576288755859'
+        'no': '75720156002519829912361786945091022242706922246722836126941546028340974330171'
+      tick_size: 0.001
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXPRESNOMR-28
+      market_ticker: KXPRESNOMR-28-MR
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: DGS10
+      frequency: daily
+- canonical_id: us_rep_nominee_2028_vance
+  title: JD Vance wins the 2028 Republican Presidential Nomination
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: Official Republican Party Convention / Party Sources
+    criteria: JD Vance wins and accepts the 2028 Republican Party presidential nomination.
+    settlement_tz: America/New_York
+    expiry_utc: '2028-11-08T04:59:00Z'
+    divergence_notes: Kalshi resolves to No immediately if the candidate suspends or withdraws their campaign before nomination
+      (even if they later re-enter); Polymarket settles solely on the final accepted nominee.
+  venues:
+    polymarket:
+      condition_id: '0x18b1c135d0a40c5894da9412e77311827d9caf16cf4cd6591b247a34730af919'
+      clob_token_ids:
+        'yes': '40081275558852222228080198821361202017557872256707631666334039001378518619916'
+        'no': '78633590736077251574794513664747155551297291244492840448622550955320930591622'
+      tick_size: 0.001
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXPRESNOMR-28
+      market_ticker: KXPRESNOMR-28-JDV
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: USA500IDXUSD
+      timeframe: tick
+    fred:
+      series_id: DGS10
+      frequency: daily
+- canonical_id: fr_pres_2027_le_pen
+  title: Marine Le Pen wins the 2027 French Presidential Election
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: French Ministry of the Interior (interieur.gouv.fr)
+    criteria: Marine Le Pen wins the next French Presidential Election.
+    settlement_tz: Europe/Paris
+    expiry_utc: '2027-05-31T14:00:00Z'
+    divergence_notes: Both track the next French presidential election; Polymarket endDate (2027-04-19T03:59Z) reflects the
+      first-round target and extends if a runoff occurs, while Kalshi expected_expiration_time is 2027-05-31T14:00Z.
+  venues:
+    polymarket:
+      condition_id: '0x8126317d621047fb13d508a2651eecc8d38305904671822a62309c5aabd353aa'
+      clob_token_ids:
+        'yes': '55764212211467781322980371912612507865974994976253196346176314491480419639168'
+        'no': '5649717099758674861276159343380402289083378331461490840325685141994171250523'
+      tick_size: 0.001
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXFRENCHPRES-27
+      market_ticker: KXFRENCHPRES-27-MLEP
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: EURUSD
+      timeframe: tick
+- canonical_id: fr_pres_2027_lisnard
+  title: David Lisnard wins the 2027 French Presidential Election
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: French Ministry of the Interior (interieur.gouv.fr)
+    criteria: David Lisnard wins the next French Presidential Election.
+    settlement_tz: Europe/Paris
+    expiry_utc: '2027-05-31T14:00:00Z'
+    divergence_notes: Both track the next French presidential election; Polymarket endDate (2027-04-19T03:59Z) reflects the
+      first-round target and extends if a runoff occurs, while Kalshi expected_expiration_time is 2027-05-31T14:00Z.
+  venues:
+    polymarket:
+      condition_id: '0xce610556ec78cfd7894f4169d91fe70e31c2fb49f927fffd7fe7d06530f88d56'
+      clob_token_ids:
+        'yes': '55404192439775628931124671719520886657525387168536821457706619003199189099864'
+        'no': '79358475953126059185096320578578995575874288599466094920037110232928386404141'
+      tick_size: 0.001
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXFRENCHPRES-27
+      market_ticker: KXFRENCHPRES-27-DLIS
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: EURUSD
+      timeframe: tick
+- canonical_id: fr_pres_2027_melenchon
+  title: Jean-Luc Melenchon wins the 2027 French Presidential Election
+  category: geopolitics_elections
+  status: active
+  resolution:
+    source: French Ministry of the Interior (interieur.gouv.fr)
+    criteria: Jean-Luc Melenchon wins the next French Presidential Election.
+    settlement_tz: Europe/Paris
+    expiry_utc: '2027-05-31T14:00:00Z'
+    divergence_notes: Both track the next French presidential election; Polymarket endDate (2027-04-19T03:59Z) reflects the
+      first-round target and extends if a runoff occurs, while Kalshi expected_expiration_time is 2027-05-31T14:00Z.
+  venues:
+    polymarket:
+      condition_id: '0x174ea87d011bfd0b230efc45e0b4d0756d38af91f0ffbab70013a582603c2be8'
+      clob_token_ids:
+        'yes': '88550326946437280548248031502775629664259630024343210447063397951616199975032'
+        'no': '78935030613038194779147226463048913187247425461933527083007539809178403199936'
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 0
+    kalshi:
+      event_ticker: KXFRENCHPRES-27
+      market_ticker: KXFRENCHPRES-27-JMEL
+      tick_size: 0.01
+      fees:
+        maker_bps: 0
+        taker_bps: 70
+        settlement_bps: 0
+  reference_series:
+    dukascopy:
+      symbol: EURUSD
+      timeframe: tick

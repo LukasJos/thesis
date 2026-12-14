@@ -1,0 +1,177 @@
+x-python-service: &python-service
+  image: ${PM_IMAGE:-pm-platform:local}
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.python
+
+x-app-env: &app-env
+  APP_ENV: ${APP_ENV:-dev}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  POSTGRES_DB: ${POSTGRES_DB:-pm_platform}
+  POSTGRES_USER: ${POSTGRES_USER:-pm_user}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev}
+  DATA_DIR: /app/data
+  CONFIG_DIR: /app/config
+  DAGSTER_HOME: /opt/dagster/dagster_home
+  POLL_INTERVAL_SEC: ${POLL_INTERVAL_SEC:-30}
+  FLUSH_INTERVAL_SEC: ${FLUSH_INTERVAL_SEC:-300}
+  COLLECTOR_HEARTBEAT_PATH: /tmp/pm_collector_heartbeat
+  POLYMARKET_API_KEY: ${POLYMARKET_API_KEY:-}
+  POLYMARKET_API_SECRET: ${POLYMARKET_API_SECRET:-}
+  POLYMARKET_API_PASSPHRASE: ${POLYMARKET_API_PASSPHRASE:-}
+  KALSHI_API_KEY_ID: ${KALSHI_API_KEY_ID:-}
+  KALSHI_PRIVATE_KEY_PATH: ${KALSHI_PRIVATE_KEY_PATH:-}
+  FRED_API_KEY: ${FRED_API_KEY:-}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pm_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-pm_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-pm_user} -d $${POSTGRES_DB:-pm_platform}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  migrate:
+    <<: *python-service
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  collector:
+    <<: *python-service
+    command: ["python", "-m", "pm_platform.collector.runner"]
+    environment:
+      <<: *app-env
+    volumes:
+      - ${HOST_DATA_DIR:-../data}:/app/data
+      - ../config:/app/config:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, time; p = os.environ.get('COLLECTOR_HEARTBEAT_PATH', '/tmp/pm_collector_heartbeat'); max_age = max(int(os.environ.get('POLL_INTERVAL_SEC', '30')) * 3, 120); assert os.path.isfile(p) and (time.time() - os.path.getmtime(p)) <= max_age",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  dagster-webserver:
+    <<: *python-service
+    command:
+      [
+        "dagster-webserver",
+        "-h",
+        "0.0.0.0",
+        "-p",
+        "3000",
+        "-w",
+        "/opt/dagster/dagster_home/workspace.yaml",
+      ]
+    environment:
+      <<: *app-env
+    volumes:
+      - ${HOST_DATA_DIR:-../data}:/app/data
+      - ../config:/app/config:ro
+      - ./dagster/dagster.yaml:/opt/dagster/dagster_home/dagster.yaml:ro
+      - ./dagster/workspace.yaml:/opt/dagster/dagster_home/workspace.yaml:ro
+      - dagster_storage:/opt/dagster/dagster_home/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/server_info')",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  dagster-daemon:
+    <<: *python-service
+    command:
+      [
+        "dagster-daemon",
+        "run",
+        "-w",
+        "/opt/dagster/dagster_home/workspace.yaml",
+      ]
+    environment:
+      <<: *app-env
+    volumes:
+      - ${HOST_DATA_DIR:-../data}:/app/data
+      - ../config:/app/config:ro
+      - ./dagster/dagster.yaml:/opt/dagster/dagster_home/dagster.yaml:ro
+      - ./dagster/workspace.yaml:/opt/dagster/dagster_home/workspace.yaml:ro
+      - dagster_storage:/opt/dagster/dagster_home/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "dagster-daemon", "liveness-check"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  api:
+    <<: *python-service
+    command: ["uvicorn", "pm_platform.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *app-env
+    volumes:
+      - ${HOST_DATA_DIR:-../data}:/app/data:ro
+      - ../config:/app/config:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  pgdata:
+  dagster_storage:
